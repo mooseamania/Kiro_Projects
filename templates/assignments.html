@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}User-Project Assignments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>User-Project Assignments</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Assignment Matrix</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                {% for project in projects %}
+                                    <th class="text-center">{{ project.name }}</th>
+                                {% endfor %}
+                                <th class="text-center">Total Projects</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>
+                                    <strong>{{ user.full_name }}</strong><br>
+                                    <small class="text-muted">{{ user.username }} | {{ user.email }}</small>
+                                    {% if user.telephone %}
+                                        <br><small class="text-muted">{{ user.telephone }}</small>
+                                    {% endif %}
+                                </td>
+                                {% for project in projects %}
+                                    <td class="text-center">
+                                        {% if project in user.assigned_projects.all() %}
+                                            <span class="badge bg-success">✓</span>
+                                            <form method="POST" action="{{ url_for('remove_user_from_project') }}" style="display: inline;">
+                                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                                <input type="hidden" name="project_id" value="{{ project.id }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger mt-1" title="Remove assignment">×</button>
+                                            </form>
+                                        {% else %}
+                                            <span class="badge bg-secondary">-</span>
+                                            <form method="POST" action="{{ url_for('assign_user_to_project') }}" style="display: inline;">
+                                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                                <input type="hidden" name="project_id" value="{{ project.id }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-success mt-1" title="Add assignment">+</button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                                <td class="text-center">
+                                    <span class="badge bg-info">{{ user.assigned_projects.count() }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Project Summary</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Assigned Users</th>
+                                <th>Total Photos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in projects %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>
+                                </td>
+                                <td>{{ project.assigned_users.count() }}</td>
+                                <td>{{ project.photos|length }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>User Summary</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Assigned Projects</th>
+                                <th>Total Photos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('edit_user', user_id=user.id) }}">{{ user.full_name }}</a>
+                                    <br><small class="text-muted">{{ user.username }}</small>
+                                </td>
+                                <td>{{ user.assigned_projects.count() }}</td>
+                                <td>{{ user.photos|length }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

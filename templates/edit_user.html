@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Edit User: {{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Edit User: {{ user.username }}</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4>User Details</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('update_user', user_id=user.id) }}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">First Name</label>
+                                <input type="text" class="form-control" name="first_name" 
+                                       value="{{ user.first_name or '' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" class="form-control" name="last_name" 
+                                       value="{{ user.last_name or '' }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Username <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="username" 
+                               value="{{ user.username }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" name="email" 
+                               value="{{ user.email }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Telephone</label>
+                        <input type="tel" class="form-control" name="telephone" 
+                               value="{{ user.telephone or '' }}" 
+                               placeholder="e.g., +1-555-123-4567">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">New Password</label>
+                        <input type="password" class="form-control" name="new_password" 
+                               placeholder="Leave blank to keep current password">
+                        <small class="form-text text-muted">Only enter a password if you want to change it</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_admin" 
+                                   id="is_admin" {{ 'checked' if user.is_admin else '' }}>
+                            <label class="form-check-label" for="is_admin">
+                                Administrator
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_active" 
+                                   id="is_active" {{ 'checked' if user.is_active else '' }}>
+                            <label class="form-check-label" for="is_active">
+                                Active User
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Update User</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h4>User Statistics</h4>
+            </div>
+            <div class="card-body">
+                <p><strong>User ID:</strong> {{ user.id }}</p>
+                <p><strong>Total Photos:</strong> {{ user.photos|length }}</p>
+                <p><strong>Assigned Projects:</strong> {{ user.assigned_projects.count() }}</p>
+                <p><strong>Account Status:</strong> 
+                    <span class="badge bg-{{ 'success' if user.is_active else 'secondary' }}">
+                        {{ 'Active' if user.is_active else 'Inactive' }}
+                    </span>
+                </p>
+                <p><strong>Role:</strong> 
+                    <span class="badge bg-{{ 'warning' if user.is_admin else 'info' }}">
+                        {{ 'Administrator' if user.is_admin else 'User' }}
+                    </span>
+                </p>
+            </div>
+        </div>
+        
+        {% if user.assigned_projects.count() > 0 %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h4>Assigned Projects</h4>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for project in user.assigned_projects %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>
+                        <form method="POST" action="{{ url_for('remove_user_from_project') }}" style="display: inline;">
+                            <input type="hidden" name="user_id" value="{{ user.id }}">
+                            <input type="hidden" name="project_id" value="{{ project.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                    onclick="return confirm('Remove from {{ project.name }}?')" title="Remove from project">×</button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if user.photos|length > 0 %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h4>Recent Photos</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for photo in user.photos[:6] %}
+                    <div class="col-4 mb-2">
+                        <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" 
+                             class="img-fluid rounded" style="height: 60px; width: 60px; object-fit: cover;" 
+                             alt="{{ photo.original_filename }}" title="{{ photo.original_filename }}">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if user.photos|length > 6 %}
+                    <small class="text-muted">... and {{ user.photos|length - 6 }} more photos</small>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Project: {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Project: {{ project.name }}</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Project Details</h4>
+            </div>
+            <div class="card-body">
+                <p><strong>Name:</strong> {{ project.name }}</p>
+                <p><strong>Description:</strong> {{ project.description or 'No description' }}</p>
+                <p><strong>Total Assigned Users:</strong> {{ assigned_users|length }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Quick Assign User</h4>
+            </div>
+            <div class="card-body">
+                {% if unassigned_users %}
+                    <form method="POST" action="{{ url_for('assign_user_to_project') }}">
+                        <input type="hidden" name="project_id" value="{{ project.id }}">
+                        <div class="mb-3">
+                            <label class="form-label">Select User to Assign</label>
+                            <select class="form-select" name="user_id" required>
+                                <option value="">Choose a user...</option>
+                                {% for user in unassigned_users %}
+                                    <option value="{{ user.id }}">{{ user.full_name }} ({{ user.username }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Assign User</button>
+                    </form>
+                {% else %}
+                    <p class="text-muted">All users are already assigned to this project.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Assigned Users</h4>
+            </div>
+            <div class="card-body">
+                {% if assigned_users %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Photos in Project</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in assigned_users %}
+                                <tr>
+                                    <td>{{ user.full_name }}</td>
+                                    <td>{{ user.username }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        {% set photo_count = user.photos|selectattr('project_id', 'equalto', project.id)|list|length %}
+                                        {{ photo_count }} photos
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('remove_user_from_project') }}" style="display: inline;">
+                                            <input type="hidden" name="user_id" value="{{ user.id }}">
+                                            <input type="hidden" name="project_id" value="{{ project.id }}">
+                                            <button type="submit" class="btn btn-sm btn-danger" 
+                                                    onclick="return confirm('Remove {{ user.username }} from this project?')">
+                                                Remove
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No users assigned to this project yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Project Photos</h4>
+            </div>
+            <div class="card-body">
+                {% set project_photos = project.photos %}
+                {% if project_photos %}
+                    <div class="row">
+                        {% for photo in project_photos %}
+                        <div class="col-md-2 mb-3">
+                            <div class="card">
+                                <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" 
+                                     class="card-img-top" style="height: 120px; object-fit: cover;" 
+                                     alt="{{ photo.original_filename }}">
+                                <div class="card-body p-2">
+                                    <small class="text-muted">{{ photo.user.username }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">No photos uploaded to this project yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
